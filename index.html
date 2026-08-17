@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ff3d9a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<title>小狗打卡（苹果版）</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:root{--pink:#ff3d9a;--pink-l:#ff8ec4;--pink-d:#d9267a;--bg:#0e0610;--card:#1a0e1f;--card-l:#261432;--gold:#ffd700;--w:#fff}
+html,body{height:100%;overflow-x:hidden}
+body{font-family:'PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--w);max-width:600px;margin:0 auto;position:relative;min-height:100vh}
+::-webkit-scrollbar{width:0;height:0}
+
+/* ===== 漂浮爪印背景 ===== */
+.paw-bg{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.paw{position:absolute;font-size:20px;opacity:0;animation:floatUp linear infinite;filter:blur(0.5px)}
+@keyframes floatUp{0%{transform:translateY(105vh) rotate(0deg);opacity:0}8%{opacity:.07}92%{opacity:.07}100%{transform:translateY(-60px) rotate(360deg);opacity:0}}
+
+/* ===== 顶部桌面栏 ===== */
+.topbar{position:relative;z-index:2;background:linear-gradient(160deg,rgba(255,61,154,.06),transparent);padding:12px 14px 8px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,61,154,.12)}
+.mascot{display:flex;align-items:center;gap:2px;flex-shrink:0}
+.mascot .girl,.mascot .pup{font-size:36px;filter:drop-shadow(0 3px 6px rgba(255,61,154,.25))}
+.mascot .girl{animation:sway1 3s ease-in-out infinite}
+.mascot .pup{animation:sway2 2.5s ease-in-out infinite}
+.mascot .heart{font-size:16px;animation:heartBeat 1.2s ease-in-out infinite}
+@keyframes sway1{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-5px) rotate(3deg)}}
+@keyframes sway2{0%,100%{transform:translateY(0) rotate(3deg)}50%{transform:translateY(-7px) rotate(-3deg)}}
+@keyframes heartBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+
+.clock-box{text-align:center;flex:1;min-width:0}
+.clock{font-size:30px;font-weight:800;color:var(--pink);text-shadow:0 0 18px rgba(255,61,154,.25);letter-spacing:1px;line-height:1.1;font-variant-numeric:tabular-nums}
+.clock .sec{font-size:18px;opacity:.6}
+.date-greet{font-size:11px;color:var(--pink-l);opacity:.75;margin-top:2px}
+
+.pts-box{text-align:right;flex-shrink:0}
+.pts-today{font-size:28px;font-weight:800;color:var(--pink);line-height:1;transition:transform .3s}
+.pts-today.bounce{animation:ptsBounce .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes ptsBounce{0%{transform:scale(1)}30%{transform:scale(1.6)}60%{transform:scale(.9)}100%{transform:scale(1)}}
+.pts-label{font-size:10px;color:var(--pink-l);opacity:.6}
+.pts-total{font-size:13px;color:var(--gold);font-weight:700;margin-top:1px}
+
+/* ===== 导航 ===== */
+.nav{display:flex;position:relative;z-index:2;background:var(--card);border-bottom:1px solid rgba(255,61,154,.1)}
+.nav-btn{flex:1;padding:11px 4px;border:none;background:transparent;color:var(--pink-l);font-size:13px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;transition:.2s;white-space:nowrap}
+.nav-btn.active{color:var(--pink);border-bottom-color:var(--pink);background:rgba(255,61,154,.06)}
+.nav-btn:active{transform:scale(.95)}
+
+/* ===== 内容区 ===== */
+.content{display:none;padding:12px 14px 80px;position:relative;z-index:2;animation:fadeUp .3s ease}
+.content.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* 进度条 */
+.prog-bar{background:var(--card);border:1px solid rgba(255,61,154,.15);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.prog-track{height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden;margin-top:6px}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--pink-d),var(--pink));border-radius:4px;transition:width .4s ease}
+.prog-text{font-size:12px;color:var(--pink-l);display:flex;justify-content:space-between}
+.prog-text b{color:var(--pink)}
+
+/* 任务卡片 */
+.task-card{background:var(--card);border:1px solid rgba(255,61,154,.12);border-radius:14px;padding:12px;margin-bottom:9px;display:flex;align-items:center;gap:10px;transition:.2s}
+.task-card.done{opacity:.45}
+.task-card.done .task-name{text-decoration:line-through}
+.task-emoji{font-size:26px;flex-shrink:0;width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:rgba(255,61,154,.08);border-radius:12px}
+.task-info{flex:1;min-width:0}
+.task-name{font-size:14px;font-weight:600}
+.task-desc{font-size:11px;color:var(--pink-l);opacity:.55;margin-top:1px}
+.task-pts{font-size:11px;color:var(--gold);font-weight:700;white-space:nowrap}
+.task-dots{display:flex;gap:4px;margin-top:3px}
+.task-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.1);transition:.2s}
+.task-dot.filled{background:var(--pink)}
+.task-count{font-size:11px;color:var(--pink-l);margin-top:2px}
+.check-btn{width:30px;height:30px;border-radius:50%;border:2px solid var(--pink);background:transparent;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:.2s;font-size:14px;color:transparent}
+.check-btn.checked{background:var(--pink);color:var(--w)}
+.check-btn:active{transform:scale(.8)}
+.check-btn:disabled{opacity:.3;cursor:not-allowed}
+
+/* 统计栏 */
+.stats-row{display:flex;gap:8px;margin:12px 0}
+.stat-card{flex:1;background:var(--card);border:1px solid rgba(255,61,154,.12);border-radius:12px;padding:10px;text-align:center}
+.stat-val{font-size:20px;font-weight:800;color:var(--pink)}
+.stat-label{font-size:10px;color:var(--pink-l);opacity:.6;margin-top:2px}
+
+/* 按钮 */
+.btn{width:100%;padding:11px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;border:none;transition:.2s;letter-spacing:.5px}
+.btn:active{transform:scale(.97)}
+.btn-pri{background:linear-gradient(135deg,var(--pink),var(--pink-d));color:var(--w)}
+.btn-sec{background:rgba(255,61,154,.08);border:1px solid rgba(255,61,154,.25);color:var(--pink)}
+.btn-danger{background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.25);color:#ff6b6b}
+.btn-row{display:flex;gap:8px;margin-top:10px}
+
+/* 表单 */
+.form-card{background:var(--card);border:1px solid rgba(255,61,154,.12);border-radius:14px;padding:14px;margin-bottom:12px}
+.form-row{display:flex;gap:8px;margin-bottom:9px}
+.form-card input,.form-card select,.form-card textarea{background:rgba(255,255,255,.05);border:1px solid rgba(255,61,154,.18);border-radius:10px;padding:9px 11px;color:var(--w);font-size:13px;flex:1;outline:none;font-family:inherit;min-width:0}
+.form-card input::placeholder,.form-card textarea::placeholder{color:rgba(255,142,196,.35)}
+.form-card input:focus,.form-card select:focus,.form-card textarea:focus{border-color:var(--pink)}
+.form-card select option{background:var(--card)}
+.form-card textarea{width:100%;min-height:56px;resize:none}
+.sect-title{font-size:14px;color:var(--pink-l);margin:10px 0 8px;display:flex;align-items:center;gap:5px}
+
+/* 心情选择 */
+.mood-row{display:flex;gap:6px;margin-bottom:9px;flex-wrap:wrap}
+.mood-chip{width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,61,154,.15);font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.2s}
+.mood-chip.sel{background:rgba(255,61,154,.2);border-color:var(--pink);transform:scale(1.1)}
+.mood-chip:active{transform:scale(.9)}
+
+/* 奖惩类型 */
+.rp-type{display:flex;gap:8px;margin-bottom:10px}
+.rp-type-btn{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(255,61,154,.18);background:rgba(255,255,255,.03);color:var(--pink-l);font-size:13px;font-weight:600;cursor:pointer;text-align:center;transition:.2s}
+.rp-type-btn.on.reward{background:rgba(255,215,0,.1);border-color:var(--gold);color:var(--gold)}
+.rp-type-btn.on.punish{background:rgba(120,120,140,.15);border-color:#888;color:#aaa}
+
+/* 日记条目 */
+.diary-item{background:var(--card);border:1px solid rgba(255,61,154,.1);border-radius:14px;padding:13px;margin-bottom:9px;position:relative}
+.diary-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:5px}
+.diary-title{font-size:14px;font-weight:700;color:var(--pink)}
+.diary-meta{font-size:10px;color:var(--pink-l);opacity:.5;display:flex;gap:6px;align-items:center;flex-shrink:0}
+.diary-body{font-size:13px;opacity:.82;line-height:1.5}
+.diary-mood{font-size:18px;margin-top:4px}
+.del-btn{background:none;border:none;color:rgba(255,80,80,.5);font-size:16px;cursor:pointer;padding:2px 6px;flex-shrink:0}
+.del-btn:active{transform:scale(.9)}
+
+/* 奖惩条目 */
+.rp-item{background:var(--card);border:1px solid rgba(255,61,154,.1);border-radius:14px;padding:12px;margin-bottom:9px;display:flex;align-items:center;gap:10px}
+.rp-emoji{font-size:22px;flex-shrink:0}
+.rp-info{flex:1;min-width:0}
+.rp-desc{font-size:13px}
+.rp-time{font-size:10px;color:var(--pink-l);opacity:.5}
+.rp-pts{font-size:16px;font-weight:800;white-space:nowrap;flex-shrink:0}
+.rp-pts.plus{color:var(--gold)}
+.rp-pts.minus{color:#aaa}
+
+/* 空状态 */
+.empty{text-align:center;padding:30px 16px;color:var(--pink-l);opacity:.35;font-size:13px}
+
+/* ===== 夸奖弹窗 ===== */
+.modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(5px);z-index:999;display:none;align-items:center;justify-content:center}
+.modal-mask.show{display:flex}
+.praise-box{background:linear-gradient(160deg,var(--card-l),#2d1838);border:2px solid var(--pink);border-radius:26px;padding:28px 24px 20px;text-align:center;max-width:290px;width:82%;position:relative;overflow:visible;animation:popIn .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes popIn{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.praise-emoji{font-size:54px;margin-bottom:6px;animation:wiggle .5s ease}
+@keyframes wiggle{0%,100%{transform:rotate(0)}20%{transform:rotate(-12deg) scale(1.1)}60%{transform:rotate(12deg) scale(1.1)}}
+.praise-text{font-size:22px;font-weight:800;color:var(--pink);margin-bottom:4px}
+.praise-sub{font-size:12px;color:var(--pink-l);opacity:.65;margin-bottom:12px}
+.praise-pts{display:inline-block;background:rgba(255,215,0,.12);border:1px solid var(--gold);border-radius:20px;padding:4px 18px;font-size:15px;color:var(--gold);font-weight:700;margin-bottom:14px}
+.praise-close{padding:9px 30px;background:var(--pink);border:none;border-radius:22px;color:var(--w);font-size:14px;font-weight:600;cursor:pointer}
+.praise-close:active{transform:scale(.93)}
+
+/* 烟花粒子 */
+.firework{position:absolute;width:8px;height:8px;border-radius:50%;pointer-events:none;animation:fw .9s ease-out forwards}
+@keyframes fw{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--fx),var(--fy)) scale(0);opacity:0}}
+
+/* 飞舞爱心 */
+.fly-heart{position:absolute;font-size:18px;pointer-events:none;animation:fh 1.4s ease-out forwards}
+@keyframes fh{0%{transform:translateY(0) scale(.3);opacity:0}15%{opacity:1}100%{transform:translateY(-180px) scale(1.3) rotate(var(--fr));opacity:0}}
+
+/* 确认弹窗 */
+.confirm-box{background:var(--card);border:1px solid rgba(255,61,154,.3);border-radius:20px;padding:22px;text-align:center;max-width:300px;width:80%}
+.confirm-box h3{font-size:16px;color:var(--pink);margin-bottom:6px}
+.confirm-box p{font-size:13px;color:var(--pink-l);opacity:.7;margin-bottom:16px}
+.confirm-btns{display:flex;gap:8px}
+.confirm-btns button{flex:1;padding:10px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;border:none}
+.confirm-btns .btn-ok{background:var(--pink);color:var(--w)}
+.confirm-btns .btn-cancel{background:rgba(255,255,255,.06);color:var(--pink-l)}
+
+/* 设置浮动按钮 */
+.set-btn{position:fixed;bottom:16px;right:16px;width:42px;height:42px;border-radius:50%;background:rgba(255,61,154,.15);border:1px solid rgba(255,61,154,.3);color:var(--pink);font-size:18px;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:100;backdrop-filter:blur(6px)}
+.set-btn:active{transform:scale(.88)}
+.set-panel{position:fixed;bottom:66px;right:16px;background:var(--card-l);border:1px solid rgba(255,61,154,.3);border-radius:14px;padding:6px;z-index:100;display:none;min-width:170px}
+.set-panel.show{display:block;animation:fadeUp .2s}
+.set-panel button{display:block;width:100%;padding:10px 12px;background:transparent;border:none;color:var(--pink-l);font-size:13px;text-align:left;border-radius:8px;cursor:pointer}
+.set-panel button:hover,.set-panel button:active{background:rgba(255,61,154,.08);color:var(--pink)}
+
+/* ===== 登录界面 ===== */
+.login-overlay{position:fixed;inset:0;background:var(--bg);z-index:998;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;animation:fadeUp .4s ease}
+.login-overlay.hide{display:none}
+.login-box{width:100%;max-width:340px;text-align:center}
+.login-mascot{font-size:56px;margin-bottom:12px;animation:sway1 3s ease-in-out infinite}
+.login-title{font-size:26px;font-weight:800;color:var(--pink);margin-bottom:6px;text-shadow:0 0 20px rgba(255,61,154,.3)}
+.login-sub{font-size:13px;color:var(--pink-l);opacity:.55;margin-bottom:28px;line-height:1.5}
+.login-input{width:100%;background:var(--card);border:1px solid rgba(255,61,154,.2);border-radius:14px;padding:16px 14px;color:var(--w);font-size:20px;text-align:center;letter-spacing:10px;margin-bottom:14px;outline:none;font-family:inherit;transition:.2s}
+.login-input:focus{border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,61,154,.1)}
+.login-input::placeholder{color:rgba(255,142,196,.3);letter-spacing:2px;font-size:15px}
+.login-advanced-toggle{font-size:12px;color:var(--pink-l);opacity:.45;cursor:pointer;margin:8px 0 4px;user-select:none}
+.login-advanced-toggle:active{opacity:.7}
+.login-advanced{max-height:0;overflow:hidden;transition:max-height .3s ease}
+.login-advanced.show{max-height:120px}
+.login-url-wrap{padding-top:10px}
+.login-url-input{width:100%;background:var(--card);border:1px solid rgba(255,61,154,.18);border-radius:10px;padding:10px 12px;color:var(--w);font-size:12px;outline:none;font-family:inherit;margin-bottom:4px}
+.login-url-hint{font-size:11px;color:var(--pink-l);opacity:.55;text-align:left;padding:0 4px;line-height:1.6}
+.login-url-hint a{color:#4a90d9;text-decoration:underline}
+.login-url-hint b{color:var(--pink);opacity:.8}
+.login-btn-row{display:flex;gap:8px;margin-top:16px}
+.login-btn-row .btn{flex:1}
+.login-loading{font-size:13px;color:var(--pink-l);opacity:.6;margin-top:14px;display:none}
+.login-loading.show{display:block}
+
+/* 云同步指示器 */
+.cloud-status{display:inline-flex;align-items:center;gap:3px;font-size:10px;padding:2px 8px;border-radius:10px;background:rgba(255,215,0,.1);color:var(--gold);border:1px solid rgba(255,215,0,.2)}
+.cloud-status.offline{background:rgba(255,255,255,.05);color:var(--pink-l);opacity:.5;border-color:rgba(255,61,154,.1)}
+
+/* Toast 提示 */
+.toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--card-l);border:1px solid var(--pink);border-radius:16px;padding:14px 24px;color:var(--w);font-size:14px;font-weight:600;z-index:1100;opacity:0;pointer-events:none;transition:opacity .3s;text-align:center;max-width:80%}
+.toast.show{opacity:1}
+
+/* 桌面侧边栏 */
+@media(min-width:768px){
+  body{max-width:900px}
+  .layout{display:flex}
+  .sidebar{width:180px;flex-shrink:0;padding:12px 8px}
+  .sidebar .nav-btn{border-bottom:none;border-right:2px solid transparent;border-radius:10px;margin-bottom:4px;padding:12px;text-align:left}
+  .sidebar .nav-btn.active{border-right-color:var(--pink);border-bottom:none}
+  .main-area{flex:1;min-width:0}
+}
+</style>
+</head>
+<body>
+<!-- 漂浮爪印 -->
+<div class="paw-bg" id="pawBg"></div>
+
+<!-- 顶部桌面栏 -->
+<div class="topbar">
+  <div class="mascot"><span class="girl">👧</span><span class="heart">💖</span><span class="pup">🐶</span></div>
+  <div class="clock-box">
+    <div class="clock" id="clock">--<span class="sec">:--</span></div>
+    <div class="date-greet" id="dateGreet">--</div>
+  </div>
+  <div class="pts-box">
+    <div class="pts-label">今日积分</div>
+    <div class="pts-today" id="ptsToday">0</div>
+    <div class="pts-total" id="ptsTotal">累计 0</div>
+  </div>
+</div>
+
+<!-- 导航 -->
+<div class="layout">
+<div class="sidebar nav" id="nav">
+  <button class="nav-btn active" data-tab="checkin">📋 每日打卡</button>
+  <button class="nav-btn" data-tab="diary">📖 小狗日记</button>
+  <button class="nav-btn" data-tab="rp">⭐ 奖惩登记</button>
+</div>
+
+<div class="main-area">
+<!-- 打卡 -->
+<div class="content active" id="tab-checkin">
+  <div class="prog-bar">
+    <div class="prog-text"><span>今日完成进度</span><b id="progNum">0/11</b></div>
+    <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0"></div></div>
+  </div>
+  <div id="taskList"></div>
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-val" id="streakVal">1</div><div class="stat-label">连续打卡天数</div></div>
+    <div class="stat-card"><div class="stat-val" id="totalDoneVal">0</div><div class="stat-label">累计完成项</div></div>
+    <div class="stat-card"><div class="stat-val" id="totalPtsVal">0</div><div class="stat-label">总积分</div></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-sec" onclick="confirmResetToday()">🔄 每日重置</button>
+    <button class="btn btn-danger" onclick="confirmClearAll()">🗑️ 清空记录</button>
+  </div>
+</div>
+
+<!-- 日记 -->
+<div class="content" id="tab-diary">
+  <div class="sect-title">✏️ 写一篇小狗日记</div>
+  <div class="form-card">
+    <div class="form-row">
+      <input type="text" id="dTitle" placeholder="日记标题" maxlength="20">
+    </div>
+    <div class="form-row">
+      <input type="text" id="dWeather" placeholder="天气（如：晴☀️）" maxlength="10">
+      <input type="date" id="dDate">
+    </div>
+    <div class="mood-row" id="moodRow"></div>
+    <textarea id="dContent" placeholder="今天发生了什么有趣的事呢..." maxlength="500"></textarea>
+    <div style="height:8px"></div>
+    <button class="btn btn-pri" onclick="saveDiary()">🐾 保存日记</button>
+  </div>
+  <div class="sect-title">📚 日记列表</div>
+  <div id="diaryList"></div>
+</div>
+
+<!-- 奖惩 -->
+<div class="content" id="tab-rp">
+  <div class="sect-title">⭐ 奖惩统计</div>
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-val" id="rpReward" style="color:var(--gold)">0</div><div class="stat-label">累计奖励分</div></div>
+    <div class="stat-card"><div class="stat-val" id="rpPunish" style="color:#aaa">0</div><div class="stat-label">累计惩罚分</div></div>
+  </div>
+  <div class="rp-type">
+    <div class="rp-type-btn reward on" onclick="setRpType('reward')">🏆 奖励</div>
+    <div class="rp-type-btn punish" onclick="setRpType('punish')">⚠️ 惩罚</div>
+  </div>
+  <div class="form-card">
+    <div class="form-row">
+      <input type="text" id="rpDesc" placeholder="描述小狗的行为..." maxlength="30">
+      <input type="number" id="rpPts" placeholder="积分" value="10" style="max-width:80px">
+    </div>
+    <button class="btn btn-pri" onclick="saveRp()">🐾 登记记录</button>
+  </div>
+  <div class="sect-title">📋 记录列表</div>
+  <div id="rpList"></div>
+</div>
+</div>
+</div>
+
+<!-- 设置 -->
+<div class="set-btn" onclick="toggleSet()">⚙️</div>
+<div class="set-panel" id="setPanel">
+  <button onclick="syncNow()" id="syncBtn" style="display:none">🔄 立即同步</button>
+  <button onclick="logoutCloud()" id="logoutBtn" style="display:none">🚪 退出云同步</button>
+  <button onclick="showLogin()" id="loginBtn2">☁️ 开启云同步</button>
+  <button onclick="confirmResetToday()">🔄 重置今日任务</button>
+  <button onclick="confirmClearAll()">🗑️ 清空全部记录</button>
+</div>
+
+<!-- 夸奖弹窗 -->
+<div class="modal-mask" id="praiseMask">
+  <div class="praise-box" id="praiseBox">
+    <div class="praise-emoji" id="praiseEmoji">🎉</div>
+    <div class="praise-text" id="praiseText">小狗真棒！</div>
+    <div class="praise-sub" id="praiseSub">主人很满意哦～</div>
+    <div class="praise-pts">+10 积分</div>
+    <br>
+    <button class="praise-close" onclick="closePraise()">继续加油～</button>
+  </div>
+</div>
+
+<!-- 确认弹窗 -->
+<div class="modal-mask" id="confirmMask">
+  <div class="confirm-box">
+    <h3 id="cfTitle">确认</h3>
+    <p id="cfMsg">确定要执行此操作吗？</p>
+    <div class="confirm-btns">
+      <button class="btn-cancel" onclick="closeConfirm()">取消</button>
+      <button class="btn-ok" id="cfOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 登录界面 -->
+<div class="login-overlay hide" id="loginOverlay">
+  <div class="login-box">
+    <div class="login-mascot">👧💖🐶</div>
+    <div class="login-title">小狗打卡（苹果版）</div>
+    <div class="login-sub" id="loginSub">输入密码，进入你的专属空间<br>同一密码 = 同一套数据，永久保存、多设备实时同步<br>不同密码 = 完全独立的不同空间</div>
+    <input type="password" class="login-input" id="loginPasscode" placeholder="输入密码（如 1111）" maxlength="20" inputmode="numeric" autocomplete="off">
+    <input type="hidden" id="loginServerUrl" value="">
+    <div class="login-loading" id="loginLoading">⏳ 正在连接...</div>
+    <div class="login-btn-row">
+      <button class="btn btn-pri" onclick="doLogin()" id="loginBtn">🔐 进入</button>
+    </div>
+    <div class="login-btn-row">
+      <button class="btn btn-sec" onclick="useLocalMode()">📱 仅本地使用（不同步）</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast 提示 -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== 数据定义 =====
+var TASKS=[
+  {id:0,emoji:"🌅",name:"早安",desc:"早起问好，元气满满",max:1},
+  {id:1,emoji:"📚",name:"学习or工作",desc:"认真学习或努力工作",max:1},
+  {id:2,emoji:"🍽️",name:"好好吃饭（宵夜）",desc:"按时吃饭，注意饮食",max:1},
+  {id:3,emoji:"🧴",name:"洗完澡记得护肤",desc:"乖乖护肤，皮肤好好",max:1},
+  {id:4,emoji:"💰",name:"控制每日花钱金额",desc:"合理消费，控制支出",max:1},
+  {id:5,emoji:"❤️",name:"小狗手冲（3天内一次）",desc:"说谢谢了吗",max:1},
+  {id:6,emoji:"💪",name:"锻炼or健身",desc:"运动健身，保持健康",max:1},
+  {id:7,emoji:"🚽",name:"小狗上厕所报备",desc:"乖乖上厕所",max:1},
+  {id:8,emoji:"👫",name:"陪伴",desc:"小狗不能人间蒸发哦",max:1},
+  {id:9,emoji:"🌙",name:"晚安",desc:"一天结束，说晚安",max:1},
+  {id:10,emoji:"🎲",name:"完成随机任务",desc:"完成今天的随机任务",max:1}
+];
+var PRAISE=["小狗真棒！","小狗真乖！","好狗狗！","乖宝宝摸摸头～","今天也是满分小狗！","主人最爱你了！","给你一个大大的拥抱！","小狗好厉害呀！","真是主人的好宝贝！","奖励小骨头一根！","你是最棒的小狗！","摸摸头，真乖～","小狗今天也超努力！","真乖真乖，爱你哦！","今天的小狗闪闪发光！"];
+var PRAISE_SUB=["主人很满意哦～","继续保持哦～","给你一个大大的抱抱～","今天也是乖巧的一天～","奖励小骨头一根～","摸摸头～","你最棒啦～","爱你哟～"];
+var PRAISE_EMOJI=["🎉","🌟","💖","🦴","✨","🥳","🐾","🥰","🎊","💫"];
+var MOODS=["😊","🥰","😆","😴","🤔","😢","🤩","😎"];
+var FW_COLORS=["#ff3d9a","#ffd700","#ff8ec4","#fff","#ff6b6b","#ffa500"];
+
+// ===== 存储（独立 key，不影响原应用）=====
+var K_TASKS='puppy_apple_tasks',K_DIARY='puppy_apple_diaries',K_RP='puppy_apple_records';
+function load(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v!==null?v:d}catch(e){return d}}
+function save(k,v){localStorage.setItem(k,JSON.stringify(v));if(typeof CloudSync!=='undefined'&&CloudSync.enabled())CloudSync.schedulePush()}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function yesterdayStr(){var d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+
+function ensureTasks(){
+  var t=load(K_TASKS,{});
+  var today=todayStr();
+  if(t.lastReset!==today){
+    if(t.lastCheckinDate){
+      if(t.lastCheckinDate===yesterdayStr()) t.streak=(t.streak||0)+1;
+      else if(t.lastCheckinDate!==today) t.streak=1;
+    }else{
+      t.streak=1;
+    }
+    t.todayPoints=0;
+    t.doneCounts=[0,0,0,0,0,0,0,0,0,0,0];
+    t.lastReset=today;
+    save(K_TASKS,t);
+  }
+  if(!t.doneCounts)t.doneCounts=[0,0,0,0,0,0,0,0,0,0,0];
+  if(t.todayPoints===undefined)t.todayPoints=0;
+  if(t.totalPoints===undefined)t.totalPoints=0;
+  if(!t.streak)t.streak=1;
+  if(!t.totalCompleted)t.totalCompleted=0;
+  return t;
+}
+
+// ===== 数据合并函数（双向同步核心） =====
+function mergeTasks(local,cloud){
+  if(!cloud)return local;
+  if(!local)return cloud;
+  var m={};
+  m.streak=Math.max(local.streak||1,cloud.streak||1);
+  m.totalPoints=Math.max(local.totalPoints||0,cloud.totalPoints||0);
+  m.totalCompleted=Math.max(local.totalCompleted||0,cloud.totalCompleted||0);
+  m.lastCheckinDate=(local.lastCheckinDate||'')>(cloud.lastCheckinDate||'')?local.lastCheckinDate:cloud.lastCheckinDate;
+  m.lastReset=(local.lastReset||'')>(cloud.lastReset||'')?local.lastReset:cloud.lastReset;
+  if(local.lastReset===cloud.lastReset){
+    m.todayPoints=Math.max(local.todayPoints||0,cloud.todayPoints||0);
+    m.doneCounts=[];
+    for(var i=0;i<11;i++)m.doneCounts[i]=Math.max((local.doneCounts&&local.doneCounts[i])||0,(cloud.doneCounts&&cloud.doneCounts[i])||0);
+  }else{
+    if((local.lastReset||'')>(cloud.lastReset||'')){
+      m.todayPoints=local.todayPoints||0;
+      m.doneCounts=local.doneCounts||[0,0,0,0,0,0,0,0,0,0,0];
+    }else{
+      m.todayPoints=cloud.todayPoints||0;
+      m.doneCounts=cloud.doneCounts||[0,0,0,0,0,0,0,0,0,0,0];
+    }
+  }
+  return m;
+}
+function mergeDiaries(local,cloud){
+  var all=(local||[]).concat(cloud||[]);
+  var seen={};var merged=[];
+  all.forEach(function(d){
+    var key=d.ts||(d.title+d.date+d.time);
+    if(!seen[key]){seen[key]=true;merged.push(d)}
+  });
+  merged.sort(function(a,b){return(b.ts||0)-(a.ts||0)});
+  return merged;
+}
+function mergeRecords(local,cloud){
+  var all=(local||[]).concat(cloud||[]);
+  var seen={};var merged=[];
+  all.forEach(function(r){
+    var key=r.ts||(r.desc+r.time+r.points);
+    if(!seen[key]){seen[key]=true;merged.push(r)}
+  });
+  merged.sort(function(a,b){return(b.ts||0)-(a.ts||0)});
+  return merged;
+}
+
+// ===== 云同步模块（kvdb.io，独立 code 前缀，与原应用数据完全隔离）=====
+var KVDB_BUCKET='FpB1DSH8mbaWanXdzB8rZj';
+var KVDB_BASE='https://kvdb.io/'+KVDB_BUCKET;
+var CODE_PREFIX='apple_'; // 苹果版使用独立前缀，同一密码也指向不同数据
+var CloudSync={
+  code:'',
+  timer:null,
+  online:false,
+  lastSync:0,
+  cloudTs:0,
+  pollTimer:null,
+  pollInterval:30000,
+  syncing:false,
+
+  init:function(){
+    this.code=localStorage.getItem('puppy_apple_cloud_code')||'';
+    this.online=!!(this.code);
+  },
+
+  enabled:function(){return this.online&&!!this.code},
+
+  login:function(code){
+    this.code=code;
+    this.online=true;
+    localStorage.setItem('puppy_apple_cloud_code',code);
+  },
+
+  logout:function(){
+    this.code='';
+    this.online=false;
+    this.stopPolling();
+    localStorage.removeItem('puppy_apple_cloud_code');
+  },
+
+  // 云端 key = apple_ + 用户密码，与原应用完全隔离
+  cloudKey:function(){
+    return CODE_PREFIX+encodeURIComponent(this.code);
+  },
+
+  fetch:function(){
+    if(!this.enabled())return Promise.resolve(null);
+    var self=this;
+    var url=KVDB_BASE+'/'+this.cloudKey();
+    return fetch(url).then(function(r){
+      if(r.status===404)return null;
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return r.json();
+    }).then(function(data){
+      self.lastSync=Date.now();
+      return data;
+    }).catch(function(e){
+      console.log('Cloud fetch failed:',e.message);
+      return null;
+    });
+  },
+
+  push:function(force){
+    if(!this.enabled())return Promise.resolve();
+    var self=this;
+    var data={
+      tasks:load(K_TASKS,null),
+      diaries:load(K_DIARY,[]),
+      records:load(K_RP,[]),
+      ts:Date.now()
+    };
+    var hasData=(data.tasks)||(data.diaries.length>0)||(data.records.length>0);
+    if(!hasData&&!force){
+      console.log('Skip push: local data is empty');
+      return Promise.resolve();
+    }
+    var url=KVDB_BASE+'/'+this.cloudKey();
+    return fetch(url,{
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(data)
+    }).then(function(r){
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      self.lastSync=Date.now();
+      self.cloudTs=data.ts;
+    }).catch(function(e){
+      console.log('Cloud push failed:',e.message);
+    });
+  },
+
+  schedulePush:function(){
+    if(!this.enabled())return;
+    var self=this;
+    if(this.timer)clearTimeout(this.timer);
+    this.timer=setTimeout(function(){self.push();self.timer=null},600);
+  },
+
+  syncFromCloud:function(){
+    var self=this;
+    return this.fetch().then(function(data){
+      var localTasks=load(K_TASKS,null);
+      var localDiaries=load(K_DIARY,[]);
+      var localRecords=load(K_RP,[]);
+      
+      if(!data){
+        if(localTasks||localDiaries.length>0||localRecords.length>0){
+          self.push();
+        }
+        self.startPolling();
+        return {ok:true,replaced:false};
+      }
+      
+      var mergedTasks=mergeTasks(localTasks,data.tasks);
+      var mergedDiaries=mergeDiaries(localDiaries,data.diaries);
+      var mergedRecords=mergeRecords(localRecords,data.records);
+      
+      if(localTasks&&mergedTasks){
+        var lt=localTasks.totalPoints||0,mt=mergedTasks.totalPoints||0;
+        if(mt<lt)mergedTasks.totalPoints=lt;
+        var lc=localTasks.totalCompleted||0,mc=mergedTasks.totalCompleted||0;
+        if(mc<lc)mergedTasks.totalCompleted=lc;
+      }
+      
+      if(mergedTasks)localStorage.setItem(K_TASKS,JSON.stringify(mergedTasks));
+      localStorage.setItem(K_DIARY,JSON.stringify(mergedDiaries));
+      localStorage.setItem(K_RP,JSON.stringify(mergedRecords));
+      
+      self.cloudTs=data.ts||0;
+      self.push();
+      self.startPolling();
+      return {ok:true,replaced:true};
+    }).catch(function(e){
+      self.startPolling();
+      return {ok:false,replaced:false};
+    });
+  },
+
+  startPolling:function(){
+    this.stopPolling();
+    if(!this.enabled())return;
+    var self=this;
+    this.pollTimer=setInterval(function(){self.poll()},this.pollInterval);
+  },
+
+  stopPolling:function(){
+    if(this.pollTimer){clearInterval(this.pollTimer);this.pollTimer=null}
+  },
+
+  poll:function(){
+    if(!this.enabled()||this.syncing)return;
+    if(this.timer)return;
+    var self=this;
+    this.syncing=true;
+    this.fetch().then(function(data){
+      self.syncing=false;
+      if(!data)return;
+      var cloudTs=data.ts||0;
+      if(cloudTs>self.cloudTs){
+        self.cloudTs=cloudTs;
+        var localTasks=load(K_TASKS,null);
+        var localDiaries=load(K_DIARY,[]);
+        var localRecords=load(K_RP,[]);
+        var mergedTasks=mergeTasks(localTasks,data.tasks);
+        var mergedDiaries=mergeDiaries(localDiaries,data.diaries);
+        var mergedRecords=mergeRecords(localRecords,data.records);
+        
+        if(localTasks&&mergedTasks){
+          var lt=localTasks.totalPoints||0,mt=mergedTasks.totalPoints||0;
+          if(mt<lt)mergedTasks.totalPoints=lt;
+          var lc=localTasks.totalCompleted||0,mc=mergedTasks.totalCompleted||0;
+          if(mc<lc)mergedTasks.totalCompleted=lc;
+        }
+        
+        if(mergedTasks)localStorage.setItem(K_TASKS,JSON.stringify(mergedTasks));
+        localStorage.setItem(K_DIARY,JSON.stringify(mergedDiaries));
+        localStorage.setItem(K_RP,JSON.stringify(mergedRecords));
+        
+        self.lastSync=Date.now();
+        ensureTasks();
+        renderTasks();
+        updatePts(false);
+        renderDiaries();
+        renderRp();
+        renderRpStats();
+        showSyncIndicator();
+        self.push();
+      }
+    }).catch(function(){self.syncing=false});
+  }
+
+};
+
+// ===== 登录/退出 =====
+function showLogin(){
+  document.getElementById('loginOverlay').classList.remove('hide');
+  document.getElementById('loginPasscode').value='';
+  document.getElementById('loginPasscode').focus();
+}
+function hideLogin(){
+  document.getElementById('loginOverlay').classList.add('hide');
+}
+
+function doLogin(){
+  var code=document.getElementById('loginPasscode').value.trim();
+  if(!code){showToast('请输入密码～');return}
+
+  var btn=document.getElementById('loginBtn');
+  var loading=document.getElementById('loginLoading');
+  btn.disabled=true;
+  loading.classList.add('show');
+  loading.textContent='⏳ 正在同步...';
+
+  var lastCode=localStorage.getItem('puppy_apple_data_code')||'';
+  if(lastCode&&lastCode!==code){
+    localStorage.removeItem(K_TASKS);
+    localStorage.removeItem(K_DIARY);
+    localStorage.removeItem(K_RP);
+  }
+  localStorage.setItem('puppy_apple_data_code',code);
+  localStorage.removeItem('puppy_apple_local_mode');
+
+  CloudSync.login(code);
+
+  CloudSync.syncFromCloud().then(function(result){
+    btn.disabled=false;
+    loading.classList.remove('show');
+    hideLogin();
+    ensureTasks();
+    renderTasks();
+    updatePts(false);
+    renderDiaries();
+    renderRp();
+    renderRpStats();
+    updateCloudStatus();
+    if(result.ok){
+      if(result.replaced){
+        showToast('☁️ 已从云端同步数据！');
+      }else{
+        showToast('☁️ 本地数据已上传！');
+      }
+    }else{
+      showToast('⚠️ 网络连接失败，已使用本地数据');
+    }
+  });
+}
+
+function useLocalMode(){
+  CloudSync.logout();
+  localStorage.setItem('puppy_apple_local_mode','1');
+  hideLogin();
+  ensureTasks();
+  renderTasks();
+  updatePts(false);
+  renderDiaries();
+  renderRp();
+  renderRpStats();
+  updateCloudStatus();
+  showToast('📱 已进入本地模式');
+}
+
+function logoutCloud(){
+  showConfirm('退出云同步','退出后本地数据仍会保留。下次用同一密码登录可直接恢复，用不同密码则进入不同空间。确定退出吗？',function(){
+    CloudSync.logout();
+    ensureTasks();
+    renderTasks();
+    updatePts(false);
+    renderDiaries();
+    renderRp();
+    renderRpStats();
+    updateCloudStatus();
+    document.getElementById('setPanel').classList.remove('show');
+    showToast('已退出，本地数据已保留');
+    setTimeout(function(){showLogin()},500);
+  });
+}
+
+function updateCloudStatus(){
+  var box=document.querySelector('.pts-box');
+  var existing=document.getElementById('cloudBadge');
+  if(CloudSync.enabled()){
+    if(!existing){
+      var badge=document.createElement('div');
+      badge.id='cloudBadge';
+      badge.className='cloud-status';
+      badge.innerHTML='☁️ 已同步';
+      box.appendChild(badge);
+    }
+  }else{
+    if(existing)existing.remove();
+  }
+}
+
+// ===== Toast =====
+var toastTimer=null;
+function showToast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.classList.remove('show')},2200);
+}
+
+// ===== 同步指示器 =====
+var syncIndicatorTimer=null;
+function showSyncIndicator(){
+  var badge=document.getElementById('cloudBadge');
+  if(!badge)return;
+  var orig=badge.innerHTML;
+  badge.innerHTML='🔄 同步中...';
+  badge.style.background='rgba(76,175,80,0.25)';
+  if(syncIndicatorTimer)clearTimeout(syncIndicatorTimer);
+  syncIndicatorTimer=setTimeout(function(){
+    badge.innerHTML=orig;
+    badge.style.background='';
+  },2000);
+}
+
+// ===== 时钟 =====
+function updateClock(){
+  var d=new Date();
+  var h=String(d.getHours()).padStart(2,'0');
+  var m=String(d.getMinutes()).padStart(2,'0');
+  var s=String(d.getSeconds()).padStart(2,'0');
+  document.getElementById('clock').innerHTML=h+':'+m+'<span class="sec">:'+s+'</span>';
+  var wk=['日','一','二','三','四','五','六'];
+  var hr=d.getHours();
+  var greet=hr<6?'夜深了，早点休息～':hr<11?'早上好，小狗～':hr<13?'中午好，吃饱饱～':hr<18?'下午好，加油呀～':hr<22?'晚上好，放松下～':'夜深了，该睡觉啦～';
+  document.getElementById('dateGreet').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日 周'+wk[d.getDay()]+' · '+greet;
+}
+
+// ===== 积分显示 =====
+function getTodayRpPoints(){
+  var records=load(K_RP,[]);
+  var today=todayStr();
+  var sum=0;
+  records.forEach(function(r){
+    if(r.ts){
+      var d=new Date(r.ts);
+      var rDate=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+      if(rDate===today)sum+=r.points;
+    }
+  });
+  return sum;
+}
+function updatePts(bounce){
+  var t=ensureTasks();
+  var el=document.getElementById('ptsToday');
+  el.textContent=t.todayPoints+getTodayRpPoints();
+  if(bounce){el.classList.remove('bounce');void el.offsetWidth;el.classList.add('bounce')}
+  document.getElementById('ptsTotal').textContent='累计 '+t.totalPoints;
+}
+
+// ===== 打卡 =====
+function renderTasks(){
+  var t=ensureTasks();
+  var html='';
+  var doneCount=0;
+  TASKS.forEach(function(tk){
+    var cnt=t.doneCounts[tk.id]||0;
+    var isDone=tk.max>0&&cnt>=tk.max;
+    if(isDone||(tk.max<0&&cnt>0))doneCount++;
+    html+='<div class="task-card'+(isDone?' done':'')+'">'
+      +'<div class="task-emoji">'+tk.emoji+'</div>'
+      +'<div class="task-info"><div class="task-name">'+tk.name+'</div><div class="task-desc">'+tk.desc+'</div>';
+    if(tk.max>1){
+      html+='<div class="task-dots">';
+      for(var j=0;j<tk.max;j++)html+='<div class="task-dot'+(j<cnt?' filled':'')+'"></div>';
+      html+='</div>';
+    }else if(tk.max<0){
+      html+='<div class="task-count">已打卡 '+cnt+' 次</div>';
+    }
+    html+='</div><div class="task-pts">+10</div>';
+    if(isDone){
+      html+='<button class="check-btn checked" disabled>✓</button>';
+    }else{
+      html+='<button class="check-btn" onclick="doCheckin('+tk.id+')"></button>';
+    }
+    html+='</div>';
+  });
+  document.getElementById('taskList').innerHTML=html;
+  document.getElementById('progNum').textContent=doneCount+'/11';
+  document.getElementById('progFill').style.width=(doneCount/11*100)+'%';
+  document.getElementById('streakVal').textContent=t.streak;
+  document.getElementById('totalDoneVal').textContent=t.totalCompleted;
+  document.getElementById('totalPtsVal').textContent=t.totalPoints;
+}
+
+function doCheckin(id){
+  var t=ensureTasks();
+  var tk=TASKS[id];
+  var cnt=t.doneCounts[id]||0;
+  if(tk.max>0&&cnt>=tk.max)return;
+  if(t.lastCheckinDate!==todayStr()){
+    if(t.lastCheckinDate===yesterdayStr())t.streak=(t.streak||1)+1;
+    else t.streak=1;
+    t.lastCheckinDate=todayStr();
+  }
+  t.doneCounts[id]=cnt+1;
+  t.todayPoints+=10;
+  t.totalPoints+=10;
+  t.totalCompleted=(t.totalCompleted||0)+1;
+  save(K_TASKS,t);
+  renderTasks();
+  updatePts(true);
+  showPraise();
+}
+
+// ===== 夸奖弹窗 =====
+function showPraise(){
+  document.getElementById('praiseText').textContent=PRAISE[Math.floor(Math.random()*PRAISE.length)];
+  document.getElementById('praiseSub').textContent=PRAISE_SUB[Math.floor(Math.random()*PRAISE_SUB.length)];
+  document.getElementById('praiseEmoji').textContent=PRAISE_EMOJI[Math.floor(Math.random()*PRAISE_EMOJI.length)];
+  document.getElementById('praiseMask').classList.add('show');
+  spawnFireworks();
+  spawnHearts();
+}
+function closePraise(){document.getElementById('praiseMask').classList.remove('show')}
+
+function spawnFireworks(){
+  var box=document.getElementById('praiseBox');
+  for(var i=0;i<14;i++){
+    var p=document.createElement('div');
+    p.className='firework';
+    var ang=Math.PI*2*i/14;
+    var dist=60+Math.random()*50;
+    p.style.setProperty('--fx',Math.cos(ang)*dist+'px');
+    p.style.setProperty('--fy',Math.sin(ang)*dist+'px');
+    p.style.background=FW_COLORS[i%FW_COLORS.length];
+    p.style.left='50%';p.style.top='35%';
+    p.style.animationDelay=(Math.random()*.15)+'s';
+    box.appendChild(p);
+    setTimeout(function(x){return function(){x.remove()}}(p),1000);
+  }
+}
+function spawnHearts(){
+  var box=document.getElementById('praiseBox');
+  for(var i=0;i<8;i++){
+    var h=document.createElement('div');
+    h.className='fly-heart';
+    h.textContent=['💖','💗','💕','❤️'][i%4];
+    h.style.left=(20+Math.random()*60)+'%';
+    h.style.top='50%';
+    h.style.setProperty('--fr',(Math.random()*60-30)+'deg');
+    h.style.animationDelay=(i*.1)+'s';
+    box.appendChild(h);
+    setTimeout(function(x){return function(){x.remove()}}(h),1600);
+  }
+}
+
+// ===== 日记 =====
+var selMood='';
+function initMoods(){
+  var row=document.getElementById('moodRow');
+  row.innerHTML='';
+  MOODS.forEach(function(m){
+    var c=document.createElement('div');
+    c.className='mood-chip';c.textContent=m;c.dataset.mood=m;
+    c.onclick=function(){
+      document.querySelectorAll('.mood-chip').forEach(function(x){x.classList.remove('sel')});
+      c.classList.add('sel');selMood=m;
+    };
+    row.appendChild(c);
+  });
+}
+document.getElementById('dDate').value=todayStr();
+
+function saveDiary(){
+  var title=document.getElementById('dTitle').value.trim();
+  var weather=document.getElementById('dWeather').value.trim();
+  var date=document.getElementById('dDate').value;
+  var content=document.getElementById('dContent').value.trim();
+  if(!title){alert('请填写日记标题～');return}
+  if(!weather){alert('请填写天气～');return}
+  if(!content){alert('写点什么吧～');return}
+  var diaries=load(K_DIARY,[]);
+  var now=new Date();
+  diaries.unshift({title:title,weather:weather,date:date,mood:selMood,content:content,
+    time:String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),
+    ts:now.getTime()});
+  save(K_DIARY,diaries);
+  document.getElementById('dTitle').value='';
+  document.getElementById('dWeather').value='';
+  document.getElementById('dContent').value='';
+  document.querySelectorAll('.mood-chip').forEach(function(c){c.classList.remove('sel')});
+  selMood='';
+  renderDiaries();
+  alert('日记保存成功！🐾');
+}
+
+function renderDiaries(){
+  var diaries=load(K_DIARY,[]);
+  var list=document.getElementById('diaryList');
+  if(!diaries.length){list.innerHTML='<div class="empty">还没有日记哦，写一篇吧～ 📖</div>';return}
+  var html='';
+  diaries.forEach(function(d,i){
+    html+='<div class="diary-item">'
+      +'<div class="diary-head"><div class="diary-title">'+d.title+'</div>'
+      +'<div class="diary-meta"><span>'+d.weather+'</span><span>'+d.date+' '+d.time+'</span>'
+      +'<button class="del-btn" onclick="delDiary('+i+')">✕</button></div></div>'
+      +'<div class="diary-body">'+d.content+'</div>'
+      +(d.mood?'<div class="diary-mood">'+d.mood+'</div>':'')
+      +'</div>';
+  });
+  list.innerHTML=html;
+}
+
+function delDiary(i){
+  showConfirm('删除日记','确定要删除这篇日记吗？',function(){
+    var diaries=load(K_DIARY,[]);
+    diaries.splice(i,1);
+    save(K_DIARY,diaries);
+    renderDiaries();
+  });
+}
+
+// ===== 奖惩 =====
+var rpType='reward';
+function setRpType(type){
+  rpType=type;
+  document.querySelectorAll('.rp-type-btn').forEach(function(b){b.classList.remove('on')});
+  document.querySelector('.rp-type-btn.'+type).classList.add('on');
+  document.getElementById('rpPts').value=type==='reward'?10:-10;
+}
+
+function saveRp(){
+  var desc=document.getElementById('rpDesc').value.trim();
+  var pts=parseInt(document.getElementById('rpPts').value);
+  if(!desc){alert('请描述小狗的行为～');return}
+  if(isNaN(pts)||pts===0){alert('请输入有效的积分～');return}
+  var records=load(K_RP,[]);
+  var now=new Date();
+  records.unshift({type:rpType,desc:desc,points:pts,
+    time:(now.getMonth()+1)+'/'+now.getDate()+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),
+    ts:now.getTime()});
+  save(K_RP,records);
+  var t=ensureTasks();
+  t.totalPoints+=pts;
+  save(K_TASKS,t);
+  document.getElementById('rpDesc').value='';
+  renderRp();
+  renderRpStats();
+  updatePts(false);
+  renderTasks();
+  alert('记录已登记！🐾');
+}
+
+function renderRp(){
+  var records=load(K_RP,[]);
+  var list=document.getElementById('rpList');
+  if(!records.length){list.innerHTML='<div class="empty">还没有记录哦～ 📋</div>';return}
+  var html='';
+  records.forEach(function(r,i){
+    var icon=r.type==='reward'?'🏆':'⚠️';
+    var cls=r.points>0?'plus':'minus';
+    var ptsStr=(r.points>0?'+':'')+r.points;
+    html+='<div class="rp-item">'
+      +'<div class="rp-emoji">'+icon+'</div>'
+      +'<div class="rp-info"><div class="rp-desc">'+r.desc+'</div><div class="rp-time">'+r.time+'</div></div>'
+      +'<div class="rp-pts '+cls+'">'+ptsStr+'</div>'
+      +'<button class="del-btn" onclick="delRp('+i+')">✕</button>'
+      +'</div>';
+  });
+  list.innerHTML=html;
+}
+
+function renderRpStats(){
+  var records=load(K_RP,[]);
+  var rw=0,pu=0;
+  records.forEach(function(r){
+    if(r.type==='reward')rw+=r.points;else pu+=Math.abs(r.points);
+  });
+  document.getElementById('rpReward').textContent='+'+rw;
+  document.getElementById('rpPunish').textContent='-'+pu;
+}
+
+function delRp(i){
+  showConfirm('删除记录','确定要删除这条记录吗？积分不会退回。',function(){
+    var records=load(K_RP,[]);
+    records.splice(i,1);
+    save(K_RP,records);
+    renderRp();renderRpStats();updatePts(false);
+  });
+}
+
+// ===== Tab 切换 =====
+document.querySelectorAll('.nav-btn').forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll('.nav-btn').forEach(function(x){x.classList.remove('active')});
+    document.querySelectorAll('.content').forEach(function(x){x.classList.remove('active')});
+    b.classList.add('active');
+    document.getElementById('tab-'+b.dataset.tab).classList.add('active');
+    var tab=b.dataset.tab;
+    if(tab==='checkin')renderTasks();
+    if(tab==='diary')renderDiaries();
+    if(tab==='rp'){renderRp();renderRpStats()}
+  };
+});
+
+// ===== 设置 =====
+function toggleSet(){
+  var on=CloudSync.enabled();
+  document.getElementById('syncBtn').style.display=on?'block':'none';
+  document.getElementById('logoutBtn').style.display=on?'block':'none';
+  document.getElementById('loginBtn2').style.display=on?'none':'block';
+  document.getElementById('setPanel').classList.toggle('show');
+}
+function syncNow(){
+  if(!CloudSync.enabled())return;
+  showToast('⏳ 正在同步...');
+  CloudSync.syncFromCloud().then(function(r){
+    if(r&&r.ok){
+      ensureTasks();
+      renderTasks();
+      updatePts(false);
+      renderDiaries();
+      renderRp();
+      renderRpStats();
+      showToast(r.replaced?'☁️ 同步完成！':'☁️ 已是最新');
+    }else{
+      showToast('⚠️ 同步失败，请检查网络');
+    }
+  });
+  document.getElementById('setPanel').classList.remove('show');
+}
+var cfCb=null;
+function showConfirm(title,msg,cb){
+  document.getElementById('cfTitle').textContent=title;
+  document.getElementById('cfMsg').textContent=msg;
+  cfCb=cb;
+  document.getElementById('confirmMask').classList.add('show');
+}
+function closeConfirm(){document.getElementById('confirmMask').classList.remove('show');cfCb=null}
+document.getElementById('cfOk').onclick=function(){if(cfCb)cfCb();closeConfirm()};
+
+function confirmResetToday(){
+  showConfirm('重置今日任务','确定要重置今日所有打卡吗？今日积分清零，累计积分不变。',function(){
+    var t=ensureTasks();
+    t.todayPoints=0;t.doneCounts=[0,0,0,0,0,0,0,0,0,0,0];t.lastReset=todayStr();
+    save(K_TASKS,t);
+    renderTasks();updatePts(false);
+    document.getElementById('setPanel').classList.remove('show');
+  });
+}
+function confirmClearAll(){
+  showConfirm('清空全部记录','⚠️ 确定要清空所有数据吗？包括打卡、日记和奖惩记录，此操作不可恢复！',function(){
+    localStorage.removeItem(K_TASKS);localStorage.removeItem(K_DIARY);localStorage.removeItem(K_RP);
+    ensureTasks();renderTasks();renderDiaries();renderRp();renderRpStats();updatePts(false);
+    if(CloudSync.enabled())CloudSync.push(true);
+    document.getElementById('setPanel').classList.remove('show');
+  });
+}
+
+document.addEventListener('click',function(e){
+  if(!e.target.closest('.set-btn')&&!e.target.closest('.set-panel'))
+    document.getElementById('setPanel').classList.remove('show');
+});
+
+// ===== 漂浮爪印 =====
+function initPaws(){
+  var bg=document.getElementById('pawBg');
+  var paws=['🐾'];
+  for(var i=0;i<16;i++){
+    var p=document.createElement('div');
+    p.className='paw';
+    p.textContent='🐾';
+    p.style.left=Math.random()*100+'%';
+    p.style.fontSize=(14+Math.random()*20)+'px';
+    p.style.animationDuration=(8+Math.random()*10)+'s';
+    p.style.animationDelay=(Math.random()*12)+'s';
+    bg.appendChild(p);
+  }
+}
+
+// ===== PWA Service Worker =====
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(function(reg){
+    if(reg.waiting){reg.waiting.postMessage('skipWaiting')}
+    reg.addEventListener('updatefound',function(){
+      var nw=reg.installing;
+      if(nw){
+        nw.addEventListener('statechange',function(){
+          if(nw.state==='installed'&&navigator.serviceWorker.controller){
+            window.location.reload();
+          }
+        });
+      }
+    });
+  }).catch(function(){});
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(!window._swReloading){window._swReloading=true;window.location.reload()}
+  });
+}
+
+// ===== 初始化 =====
+CloudSync.init();
+ensureTasks();
+initPaws();
+initMoods();
+updateClock();
+setInterval(updateClock,1000);
+renderTasks();
+updatePts(false);
+renderDiaries();
+renderRp();
+renderRpStats();
+
+if(CloudSync.enabled()){
+  CloudSync.syncFromCloud().then(function(r){
+    if(r&&r.ok){
+      ensureTasks();
+      renderTasks();
+      updatePts(false);
+      renderDiaries();
+      renderRp();
+      renderRpStats();
+    }
+    updateCloudStatus();
+  });
+}else if(!localStorage.getItem('puppy_apple_local_mode')){
+  showLogin();
+}
+updateCloudStatus();
+
+document.getElementById('loginPasscode').addEventListener('keydown',function(e){
+  if(e.key==='Enter')doLogin();
+});
+</script>
+</body>
+</html>
